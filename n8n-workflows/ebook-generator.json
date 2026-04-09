@@ -1,0 +1,236 @@
+{
+  "_comment": "Workflow n8n: Gerador Automático de Ebooks para Amazon KDP",
+  "_instructions": "Importe este arquivo em seu n8n (Settings > Import Workflow). Configure as credenciais HTTP com a URL do seu backend.",
+  "name": "Criador de Ebooks — Pipeline Completo",
+  "nodes": [
+    {
+      "id": "trigger-schedule",
+      "name": "Agendamento (Schedule Trigger)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "position": [200, 300],
+      "typeVersion": 1,
+      "parameters": {
+        "rule": {
+          "interval": [{ "field": "weeks", "weeksInterval": 1 }]
+        }
+      },
+      "_comment": "Alternativa: use 'Webhook Trigger' para disparar manualmente"
+    },
+    {
+      "id": "define-ebooks",
+      "name": "Definir Lista de Ebooks",
+      "type": "n8n-nodes-base.set",
+      "position": [420, 300],
+      "typeVersion": 3,
+      "parameters": {
+        "mode": "manual",
+        "fields": {
+          "values": [
+            {
+              "name": "ebooks",
+              "type": "array",
+              "arrayValue": [
+                {
+                  "title": "Guia Completo de Investimentos em Renda Fixa",
+                  "topic": "investimentos em renda fixa para iniciantes brasileiros",
+                  "author": "André Ramos",
+                  "targetAudience": "adultos de 25-45 anos interessados em independência financeira",
+                  "chaptersCount": 10,
+                  "wordsPerChapter": 1500,
+                  "language": "pt-BR",
+                  "category1": "Business & Money",
+                  "category2": "Self-Help",
+                  "priceUSD": 9.99
+                },
+                {
+                  "title": "Receitas Fit para o Dia a Dia",
+                  "topic": "receitas saudáveis e práticas para alimentação fitness",
+                  "author": "André Ramos",
+                  "targetAudience": "pessoas que buscam alimentação saudável sem abrir mão do sabor",
+                  "chaptersCount": 12,
+                  "wordsPerChapter": 1000,
+                  "language": "pt-BR",
+                  "category1": "Cookbooks, Food & Wine",
+                  "category2": "Health, Fitness & Dieting",
+                  "priceUSD": 7.99
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "_comment": "Configure aqui a lista de ebooks a gerar. Pode vir de uma planilha Google Sheets ou Airtable."
+    },
+    {
+      "id": "split-ebooks",
+      "name": "Processar cada Ebook",
+      "type": "n8n-nodes-base.splitInBatches",
+      "position": [640, 300],
+      "typeVersion": 3,
+      "parameters": { "batchSize": 1, "options": {} }
+    },
+    {
+      "id": "create-and-generate",
+      "name": "Criar e Gerar Ebook (API)",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [860, 300],
+      "typeVersion": 4,
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:5000/api/webhooks/n8n/generate",
+        "authentication": "genericCredentialType",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "X-Webhook-Key", "value": "={{ $env.WEBHOOK_SECRET }}" },
+            { "name": "Content-Type", "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "body": {
+          "title": "={{ $json.title }}",
+          "topic": "={{ $json.topic }}",
+          "author": "={{ $json.author }}",
+          "targetAudience": "={{ $json.targetAudience }}",
+          "chaptersCount": "={{ $json.chaptersCount }}",
+          "wordsPerChapter": "={{ $json.wordsPerChapter }}",
+          "language": "={{ $json.language }}",
+          "category1": "={{ $json.category1 }}",
+          "category2": "={{ $json.category2 }}",
+          "priceUSD": "={{ $json.priceUSD }}"
+        }
+      }
+    },
+    {
+      "id": "save-ebook-id",
+      "name": "Salvar ID do Ebook",
+      "type": "n8n-nodes-base.set",
+      "position": [1080, 300],
+      "typeVersion": 3,
+      "parameters": {
+        "mode": "manual",
+        "fields": {
+          "values": [
+            { "name": "ebookId", "value": "={{ $json.ebookId }}" },
+            { "name": "title", "value": "={{ $json.title || 'Ebook' }}" }
+          ]
+        }
+      }
+    },
+    {
+      "id": "wait-for-generation",
+      "name": "Aguardar 3 minutos",
+      "type": "n8n-nodes-base.wait",
+      "position": [1300, 300],
+      "typeVersion": 1,
+      "parameters": { "amount": 3, "unit": "minutes" },
+      "_comment": "Ajuste o tempo conforme o tamanho do ebook. 10 capítulos ≈ 2-5 min com Claude."
+    },
+    {
+      "id": "check-status",
+      "name": "Verificar Status",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [1520, 300],
+      "typeVersion": 4,
+      "parameters": {
+        "method": "GET",
+        "url": "=http://localhost:5000/api/webhooks/n8n/status/{{ $json.ebookId }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "X-Webhook-Key", "value": "={{ $env.WEBHOOK_SECRET }}" }
+          ]
+        }
+      }
+    },
+    {
+      "id": "check-if-ready",
+      "name": "Ebook está pronto?",
+      "type": "n8n-nodes-base.if",
+      "position": [1740, 300],
+      "typeVersion": 2,
+      "parameters": {
+        "conditions": {
+          "options": { "version": 2 },
+          "conditions": [
+            {
+              "id": "status-check",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "pronto",
+              "operator": { "type": "string", "operation": "equals" }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "wait-more",
+      "name": "Aguardar mais 2 min",
+      "type": "n8n-nodes-base.wait",
+      "position": [1960, 450],
+      "typeVersion": 1,
+      "parameters": { "amount": 2, "unit": "minutes" },
+      "_comment": "Loop: verifica novamente se ainda estiver gerando"
+    },
+    {
+      "id": "notify-success",
+      "name": "Notificar Conclusão",
+      "type": "n8n-nodes-base.emailSend",
+      "position": [1960, 150],
+      "typeVersion": 2,
+      "parameters": {
+        "fromEmail": "noreply@seudominio.com",
+        "toEmail": "voce@email.com",
+        "subject": "=✅ Ebook pronto: {{ $json.title }}",
+        "text": "=Seu ebook '{{ $json.title }}' foi gerado com sucesso!\n\nDetalhes:\n- Palavras: {{ $json.wordCount }}\n- Capítulos: {{ $json.chaptersReady }}\n- Status: {{ $json.status }}\n\nBaixe o EPUB em: http://localhost:5000{{ $json.exportUrl }}\nVerifique o KDP Checklist: http://localhost:5000{{ $json.kdpChecklistUrl }}"
+      },
+      "_comment": "Configure as credenciais de email no n8n. Alternativa: nó Slack ou WhatsApp."
+    },
+    {
+      "id": "continue-batch",
+      "name": "Próximo Ebook",
+      "type": "n8n-nodes-base.noOp",
+      "position": [2180, 150],
+      "typeVersion": 1
+    }
+  ],
+  "connections": {
+    "Agendamento (Schedule Trigger)": {
+      "main": [[{ "node": "Definir Lista de Ebooks", "type": "main", "index": 0 }]]
+    },
+    "Definir Lista de Ebooks": {
+      "main": [[{ "node": "Processar cada Ebook", "type": "main", "index": 0 }]]
+    },
+    "Processar cada Ebook": {
+      "main": [[{ "node": "Criar e Gerar Ebook (API)", "type": "main", "index": 0 }]]
+    },
+    "Criar e Gerar Ebook (API)": {
+      "main": [[{ "node": "Salvar ID do Ebook", "type": "main", "index": 0 }]]
+    },
+    "Salvar ID do Ebook": {
+      "main": [[{ "node": "Aguardar 3 minutos", "type": "main", "index": 0 }]]
+    },
+    "Aguardar 3 minutos": {
+      "main": [[{ "node": "Verificar Status", "type": "main", "index": 0 }]]
+    },
+    "Verificar Status": {
+      "main": [[{ "node": "Ebook está pronto?", "type": "main", "index": 0 }]]
+    },
+    "Ebook está pronto?": {
+      "main": [
+        [{ "node": "Notificar Conclusão", "type": "main", "index": 0 }],
+        [{ "node": "Aguardar mais 2 min", "type": "main", "index": 0 }]
+      ]
+    },
+    "Aguardar mais 2 min": {
+      "main": [[{ "node": "Verificar Status", "type": "main", "index": 0 }]]
+    },
+    "Notificar Conclusão": {
+      "main": [[{ "node": "Próximo Ebook", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

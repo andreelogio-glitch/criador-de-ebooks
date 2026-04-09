@@ -1,0 +1,133 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        Int     @id @default(autoincrement())
+  email     String  @unique
+  password  String  // bcrypt hash
+  name      String
+  role      String  @default("member")  // admin, editor, member
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("users")
+}
+
+model Squad {
+  id        Int     @id @default(autoincrement())
+  name      String  @unique
+  status    String  @default("pendente")  // ativo, inativo, pendente
+  progress  Int     @default(0)           // 0-100
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tasks Task[]
+
+  @@map("squads")
+}
+
+model Task {
+  id        Int     @id @default(autoincrement())
+  title     String
+  status    String  @default("aguardando") // em progresso, aguardando, concluído
+  order     Int     @default(0)            // position for drag-and-drop
+  squadId   Int
+  squad     Squad   @relation(fields: [squadId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("tasks")
+}
+
+model Template {
+  id          Int     @id @default(autoincrement())
+  name        String
+  description String?
+  icon        String  @default("📋")
+  category    String  @default("geral")
+  tasks       String  // JSON stringified array of tasks
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("templates")
+}
+
+model Skill {
+  id          String  @id
+  name        String  @unique
+  description String?
+  installed   Boolean @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("skills")
+}
+
+model Ebook {
+  id          Int      @id @default(autoincrement())
+  title       String
+  subtitle    String?
+  author      String   @default("Anônimo")
+  description String?
+  keywords    String   @default("[]")   // JSON array de 7 keywords
+  category1   String?                    // BISAC categoria principal
+  category2   String?                    // BISAC categoria secundária
+  language    String   @default("pt-BR")
+  status      String   @default("rascunho") // rascunho, gerando, pronto, publicado, erro
+  progress    Int      @default(0)           // 0-100
+  aiGenerated Boolean  @default(true)
+  aiDisclosure String? // texto de disclosure obrigatório KDP
+  wordCount   Int      @default(0)
+  epubPath    String?                    // caminho do arquivo EPUB gerado
+  coverPath   String?                    // caminho da imagem de capa
+  priceUSD    Float?
+  priceBRL    Float?
+  asin        String?                    // Amazon ASIN após publicação
+  topic       String?                    // tema/nicho para geração
+  targetAudience String?                 // público-alvo
+  chaptersCount  Int  @default(10)       // número de capítulos a gerar
+  wordsPerChapter Int @default(1500)     // palavras por capítulo
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  chapters      Chapter[]
+  generationLog GenerationLog[]
+
+  @@map("ebooks")
+}
+
+model Chapter {
+  id        Int      @id @default(autoincrement())
+  ebookId   Int
+  ebook     Ebook    @relation(fields: [ebookId], references: [id], onDelete: Cascade)
+  title     String
+  content   String   @default("") // conteúdo em Markdown
+  order     Int      @default(0)
+  wordCount Int      @default(0)
+  status    String   @default("pendente") // pendente, gerando, pronto
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("chapters")
+}
+
+model GenerationLog {
+  id        Int      @id @default(autoincrement())
+  ebookId   Int
+  ebook     Ebook    @relation(fields: [ebookId], references: [id], onDelete: Cascade)
+  step      String   // outline, chapter_1, cover, epub_export, etc.
+  status    String   // running, done, error
+  message   String?
+  createdAt DateTime @default(now())
+
+  @@map("generation_logs")
+}

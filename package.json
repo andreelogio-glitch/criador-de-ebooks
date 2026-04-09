@@ -1,0 +1,19 @@
+{
+  "name": "03_criador-de-ebooks",
+  "version": "1.0.0",
+  "description": "Ferramenta/plataforma para criação e geração automatizada de ebooks. Pode ser utilizada para infoprodutos, marketing de conteúdo ou venda direta.",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "node-fetch": "^2.7.0"
+  }
+}

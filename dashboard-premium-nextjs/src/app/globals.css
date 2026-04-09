@@ -1,0 +1,61 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --background: #030712;
+    --foreground: #f9fafb;
+    --primary: #a855f7;
+    --primary-dark: #7e22ce;
+    --accent: #9333ea;
+    --muted: #4b5563;
+  }
+
+  body {
+    @apply bg-slate-950 text-slate-50 antialiased;
+    font-feature-settings: "rff" 1;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}
+
+@layer components {
+  .btn-primary {
+    @apply inline-flex items-center justify-center rounded-lg bg-gradient-to-r from-purple-600 to-purple-700 px-6 py-3 font-semibold text-white shadow-lg transition-all duration-200 hover:from-purple-700 hover:to-purple-800 hover:shadow-xl disabled:opacity-50;
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center justify-center rounded-lg border-2 border-purple-600 px-6 py-3 font-semibold text-purple-600 transition-all duration-200 hover:bg-purple-600 hover:text-white;
+  }
+
+  .card-premium {
+    @apply rounded-xl border border-slate-700 bg-gradient-to-br from-slate-800 to-slate-900 p-6 shadow-xl transition-all duration-200 hover:shadow-2xl hover:border-purple-500/50;
+  }
+
+  .glass-effect {
+    @apply rounded-xl border border-slate-700/50 bg-slate-800/50 backdrop-blur-xl;
+  }
+
+  .section-title {
+    @apply text-3xl font-bold bg-gradient-to-r from-purple-400 to-purple-600 bg-clip-text text-transparent;
+  }
+
+  .badge-status {
+    @apply inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm font-medium;
+  }
+
+  .badge-active {
+    @apply bg-green-500/20 text-green-300;
+  }
+
+  .badge-inactive {
+    @apply bg-red-500/20 text-red-300;
+  }
+
+  .badge-pending {
+    @apply bg-yellow-500/20 text-yellow-300;
+  }
+
+  .input-field {
+    @apply rounded-lg border border-slate-600 bg-slate-800 px-3 py-2 text-sm text-slate-200 placeholder-slate-500 outline-none transition-colors focus:border-purple-500 focus:ring-1 focus:ring-purple-500/50;
+  }
+}
